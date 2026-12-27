@@ -1,0 +1,40 @@
+name: Build Android APK
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Unzip project
+        run: |
+          mkdir -p project
+          ZIP_FILE=$(ls -1 *.zip | head -n 1)
+          echo "Unzipping: $ZIP_FILE"
+          unzip -o "$ZIP_FILE" -d project
+
+      - name: Build Debug APK
+        run: |
+          GRADLEW=$(find project -name "gradlew" | head -n 1)
+          PROJECT_DIR=$(dirname "$GRADLEW")
+          echo "Building inside: $PROJECT_DIR"
+          cd "$PROJECT_DIR"
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Adhkar-App-APK
+          path: project/**/build/outputs/apk/**/*.apk
